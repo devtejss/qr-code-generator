@@ -1,16 +1,17 @@
 import os
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import qrcode
 
 # Create folder for generated QR codes
 os.makedirs("generated", exist_ok=True)
 
-# Global variable to store current image path
+# Global variable to store current QR file
 current_file = None
 
-# ---------------- Generate QR ---------------- #
+
+# -------------------- Generate QR -------------------- #
 def generate_qr():
     global current_file
 
@@ -22,8 +23,9 @@ def generate_qr():
 
     qr = qrcode.QRCode(
         version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
         box_size=10,
-        border=4
+        border=4,
     )
 
     qr.add_data(url)
@@ -43,8 +45,27 @@ def generate_qr():
     image_label.image = photo
 
 
-# ---------------- Window ---------------- #
+# -------------------- Download QR -------------------- #
+def download_qr():
+    global current_file
 
+    if current_file is None:
+        messagebox.showerror("Error", "Generate a QR Code first.")
+        return
+
+    file_path = filedialog.asksaveasfilename(
+        defaultextension=".png",
+        filetypes=[("PNG Image", "*.png")],
+        initialfile="qr_code.png",
+    )
+
+    if file_path:
+        image = Image.open(current_file)
+        image.save(file_path)
+        messagebox.showinfo("Success", "QR Code saved successfully!")
+
+
+# -------------------- GUI -------------------- #
 root = tk.Tk()
 root.title("QR Code Generator")
 root.geometry("500x600")
@@ -53,11 +74,12 @@ root.resizable(False, False)
 title = ttk.Label(
     root,
     text="QR Code Generator",
-    font=("Arial", 20, "bold")
+    font=("Arial", 22, "bold")
 )
 title.pack(pady=20)
 
-ttk.Label(root, text="Enter URL").pack()
+label = ttk.Label(root, text="Enter URL:")
+label.pack()
 
 url_entry = ttk.Entry(root, width=50)
 url_entry.pack(pady=10)
@@ -74,7 +96,8 @@ image_label.pack(pady=20)
 
 download_btn = ttk.Button(
     root,
-    text="Download PNG"
+    text="Download PNG",
+    command=download_qr
 )
 download_btn.pack(pady=10)
 
