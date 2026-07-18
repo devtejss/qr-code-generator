@@ -1,17 +1,21 @@
 import os
-import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
-from PIL import Image, ImageTk
+import shutil
+import customtkinter as ctk
+from tkinter import filedialog, messagebox
+from PIL import Image
 import qrcode
 
-# Create folder for generated QR codes
+# ---------------- Settings ---------------- #
+
+ctk.set_appearance_mode("Dark")
+ctk.set_default_color_theme("blue")
+
 os.makedirs("generated", exist_ok=True)
 
-# Global variable to store current QR file
 current_file = None
 
+# ---------------- Functions ---------------- #
 
-# -------------------- Generate QR -------------------- #
 def generate_qr():
     global current_file
 
@@ -25,27 +29,30 @@ def generate_qr():
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_H,
         box_size=10,
-        border=4,
+        border=4
     )
 
     qr.add_data(url)
     qr.make(fit=True)
 
-    img = qr.make_image(fill_color="black", back_color="white")
+    img = qr.make_image(
+        fill_color="black",
+        back_color="white"
+    )
 
     current_file = "generated/temp_qr.png"
     img.save(current_file)
 
-    preview = Image.open(current_file)
-    preview = preview.resize((250, 250))
+    preview = ctk.CTkImage(
+        light_image=Image.open(current_file),
+        dark_image=Image.open(current_file),
+        size=(280, 280)
+    )
 
-    photo = ImageTk.PhotoImage(preview)
-
-    image_label.config(image=photo)
-    image_label.image = photo
+    image_label.configure(image=preview, text="")
+    image_label.image = preview
 
 
-# -------------------- Download QR -------------------- #
 def download_qr():
     global current_file
 
@@ -53,52 +60,98 @@ def download_qr():
         messagebox.showerror("Error", "Generate a QR Code first.")
         return
 
-    file_path = filedialog.asksaveasfilename(
+    filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")],
-        initialfile="qr_code.png",
+        initialfile="qr_code.png"
     )
 
-    if file_path:
-        image = Image.open(current_file)
-        image.save(file_path)
-        messagebox.showinfo("Success", "QR Code saved successfully!")
+    if filename:
+        shutil.copy(current_file, filename)
+        messagebox.showinfo(
+            "Success",
+            "QR Code downloaded successfully!"
+        )
 
 
-# -------------------- GUI -------------------- #
-root = tk.Tk()
-root.title("QR Code Generator")
-root.geometry("500x600")
-root.resizable(False, False)
+# ---------------- Window ---------------- #
 
-title = ttk.Label(
-    root,
+app = ctk.CTk()
+app.title("QR Code Generator")
+app.geometry("700x760")
+app.resizable(False, False)
+
+# ---------------- Title ---------------- #
+
+title = ctk.CTkLabel(
+    app,
     text="QR Code Generator",
-    font=("Arial", 22, "bold")
+    font=("Segoe UI", 34, "bold")
 )
-title.pack(pady=20)
+title.pack(pady=(25, 5))
 
-label = ttk.Label(root, text="Enter URL:")
-label.pack()
+subtitle = ctk.CTkLabel(
+    app,
+    text="Generate beautiful QR Codes instantly",
+    font=("Segoe UI", 16)
+)
+subtitle.pack(pady=(0, 25))
 
-url_entry = ttk.Entry(root, width=50)
-url_entry.pack(pady=10)
+# ---------------- URL Input ---------------- #
 
-generate_btn = ttk.Button(
-    root,
-    text="Generate QR",
+url_entry = ctk.CTkEntry(
+    app,
+    width=600,
+    height=55,
+    placeholder_text="Paste your URL here...",
+    font=("Segoe UI", 18),
+    corner_radius=12
+)
+url_entry.pack()
+
+# ---------------- Generate Button ---------------- #
+
+generate_btn = ctk.CTkButton(
+    app,
+    text="Generate QR Code",
+    width=220,
+    height=50,
+    font=("Segoe UI", 17, "bold"),
     command=generate_qr
 )
-generate_btn.pack(pady=20)
+generate_btn.pack(pady=25)
 
-image_label = ttk.Label(root)
+# ---------------- QR Preview ---------------- #
+
+image_label = ctk.CTkLabel(
+    app,
+    text="Your QR Code will appear here",
+    width=300,
+    height=300
+)
 image_label.pack(pady=20)
 
-download_btn = ttk.Button(
-    root,
+# ---------------- Download Button ---------------- #
+
+download_btn = ctk.CTkButton(
+    app,
     text="Download PNG",
+    width=220,
+    height=50,
+    font=("Segoe UI", 17, "bold"),
+    fg_color="#16a34a",
+    hover_color="#15803d",
     command=download_qr
 )
-download_btn.pack(pady=10)
+download_btn.pack(pady=20)
 
-root.mainloop()
+# ---------------- Footer ---------------- #
+
+footer = ctk.CTkLabel(
+    app,
+    text="Made with ❤️ using Python",
+    font=("Segoe UI", 12)
+)
+footer.pack(side="bottom", pady=20)
+
+app.mainloop()
